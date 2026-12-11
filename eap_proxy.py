@@ -352,6 +352,9 @@ def safe_unlink(path):
 
 def writepidfile(pidfile):
     """Write current pid to `pidfile`."""
+    # Replace, don't reuse, a leftover pidfile: it would keep its old,
+    # possibly world-writable, mode.
+    safe_unlink(pidfile)
     with open(pidfile, "w") as f:
         f.write("%s\n" % os.getpid())
 
@@ -370,7 +373,7 @@ def daemonize():
         sys.exit(0)
     os.chdir("/")
     os.setsid()
-    os.umask(0)
+    os.umask(0o022)  # not 0, or the pidfile is world-writable
     if os.fork():
         sys.exit(0)
     sys.stdout.flush()
@@ -421,7 +424,9 @@ class EdgeOS(object):
 
     def run(self, *args):
         try:
-            return 0, subprocess.check_output(args)
+            # Python 2 defaults close_fds to False, which leaks our packet
+            # sockets into the dhclient we start.
+            return 0, subprocess.check_output(args, close_fds=True)
         except subprocess.CalledProcessError as ex:
             self.log.warn("%s exited %d", args, ex.returncode)
             return ex.returncode, ex.output
@@ -552,6 +557,8 @@ class EAPPacket(namedtuple("EAPPacket", "code id length data")):
     @classmethod
     def from_buf(cls, buf):
         unpack, size = cls._struct.unpack, cls._struct.size
+        if len(buf) < size:
+            return None  # EAPOL length too short for an EAP header
         code, id_, length = unpack(buf[:size])
         data = buf[size : size + length - 4]
         return cls(code, id_, length, data)
@@ -689,7 +696,13 @@ class EAPProxy(object):
         return self.ping_ipaddr(ipaddr)
 
     def ping_ipaddr(self, ipaddr):
-        rv = pingaddr(ipaddr)
+        try:
+            rv = pingaddr(ipaddr)
+        except (EnvironmentError, select.error):
+            # e.g. no route to ipaddr: treat it as down rather than let
+            # the error drop this frame and stop the relay
+            self.log.warning("ping: %s", strexc())
+            rv = False
         self.log.debug("ping: %s %s", ipaddr, "success" if rv else "failed")
         return rv
 
