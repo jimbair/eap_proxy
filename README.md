@@ -2,19 +2,24 @@
 
 This is my personal fork of [jaysoffian/eap_proxy](https://github.com/jaysoffian/eap_proxy), which its author has archived. I still run eap_proxy on an EdgeRouter (EdgeOS, Python 2.7), so I keep this fork for small fixes and any updates I need.
 
-- `main`, the default branch, has the fixes listed below.
+- `main`, the default branch, has the changes listed below.
 - `master` is left as upstream's final state.
 
 I only target Python 2.7 on EdgeOS. Known problems on Python 3, UniFi OS and generic Linux aren't fixed here.
 
-## Fixes on `main`
+## Changes on `main`
 
 - A WAN ping (`--ping-gateway` or `--ping-ip`) that fails with a socket error, such as no route, now counts as "WAN down" and is logged. Before, it dropped the EAP frame being handled and restarted the relay.
 - A malformed EAPOL frame, an EAP packet too short for its own header, no longer crashes the relay. It's passed through like any other frame.
 - `--daemon` no longer creates a world-writable pidfile, and `eap_proxy.sh.example` only passes a plain PID to `kill`.
 - `--restart-dhcp` no longer leaks eap_proxy's packet sockets into dhclient on Python 2.
+- The EdgeRouter sample configuration includes native IPv6 (DHCPv6-PD), from my upstream [PR #36](https://github.com/jaysoffian/eap_proxy/pull/36), which was never merged. It's updated to the config that works today.
 
-The rest of this README is from upstream, starting with the original author's end-of-life notice.
+## Redeploying from scratch
+
+Apply the [EdgeRouter sample configuration](#edgerouter-sample-configuration) below with your AT&T router's MAC address and DUID, then follow the [EdgeRouter instructions](#instructions-edgerouter). The defaults in `eap_proxy.sh.example` (`eth0` to the ONT, `eth2` to the AT&T router) already match the sample configuration. Keep your own full config backup somewhere private, since it holds your MAC address, DUID and passwords.
+
+Apart from the IPv6 config, the rest of this README is from upstream, starting with the original author's end-of-life notice.
 
 # End of Life
 
@@ -243,17 +248,14 @@ set firewall ipv6-name WAN6_LOCAL rule 50 protocol udp
 set firewall ipv6-name WAN6_LOCAL rule 50 source port 547
 set firewall ipv6-receive-redirects disable
 set firewall ipv6-src-route disable
-set service dhcp-server use-dnsmasq enable
-set service dns forwarding options enable-ra
-set service dns forwarding options 'dhcp-range=::1,constructor:eth1,ra-names,86400'
 set interfaces ethernet eth0 vif 0 dhcpv6-pd duid 'xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx:xx'
 set interfaces ethernet eth0 vif 0 dhcpv6-pd pd 1 interface eth1 host-address '::1'
 set interfaces ethernet eth0 vif 0 dhcpv6-pd pd 1 interface eth1 no-dns
 set interfaces ethernet eth0 vif 0 dhcpv6-pd pd 1 interface eth1 prefix-id ':0'
 set interfaces ethernet eth0 vif 0 dhcpv6-pd pd 1 interface eth1 service slaac
 set interfaces ethernet eth0 vif 0 dhcpv6-pd pd 1 prefix-length 60
-set interfaces ethernet eth0 vif 0 dhcpv6-pd prefix-only
 set interfaces ethernet eth0 vif 0 dhcpv6-pd rapid-commit disable
+set interfaces ethernet eth0 vif 0 egress-qos '0:0'
 set interfaces ethernet eth0 vif 0 firewall in ipv6-name WAN6_IN
 set interfaces ethernet eth0 vif 0 firewall local ipv6-name WAN6_LOCAL
 set interfaces ethernet eth0 vif 0 ipv6 dup-addr-detect-transmits 1
@@ -267,9 +269,11 @@ Note the `set system offload ipv4 vlan enable` command or you'll have horrible r
 
 Don't forget to update the rest of your config to reference `eth0.0` as your WAN interface as needed.
 
-For IPv6, be sure to change the duid value to the duid of your AT&T router, or wait ~2 weeks for the lease to expire to get a fresh lease. You can sniff the traffic from your AT&T router to find the duid, or generate one with a script like gen-duid.sh from pfatt on github.
+For IPv6, be sure to change the duid value to the duid of your AT&T router, or wait for the old lease to expire to get a fresh lease (about two weeks when I set this up in 2020). You can sniff the traffic from your AT&T router to find the duid, or generate one with a script like gen-duid.sh from pfatt on github. Like the MAC address, the duid is specific to your router, so it's masked here.
 
 For firewall rules, note that the setup wizard creates rules named WANv6_* if you check the box to enable IPv6, whereas the above rules are WAN6_*.
+
+This IPv6 config first appeared in my upstream [PR #36](https://github.com/jaysoffian/eap_proxy/pull/36) in 2020. It stopped working for me in April 2023 and has worked again since July 2026, on an EdgeRouter 4 running EdgeOS v3.0.1. Compared with the 2020 version, it adds `egress-qos '0:0'` on the WAN VLAN and drops `dhcpv6-pd prefix-only` and the dnsmasq router-advertisement options, since `service slaac` already sends router advertisements on `eth1`.
 
 I previously had IPv6 working via 6rd before my area was on native dual-stack. Here's the relevant 6rd configuration from that time:
 
