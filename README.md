@@ -1,3 +1,21 @@
+# Personal fork
+
+This is my personal fork of [jaysoffian/eap_proxy](https://github.com/jaysoffian/eap_proxy), which its author has archived. I still run eap_proxy on an EdgeRouter (EdgeOS, Python 2.7), so I keep this fork for small fixes and any updates I need.
+
+- `main`, the default branch, has the fixes listed below.
+- `master` is left as upstream's final state.
+
+I only target Python 2.7 on EdgeOS. Known problems on Python 3, UniFi OS and generic Linux aren't fixed here.
+
+## Fixes on `main`
+
+- A WAN ping (`--ping-gateway` or `--ping-ip`) that fails with a socket error, such as no route, now counts as "WAN down" and is logged. Before, it dropped the EAP frame being handled and restarted the relay.
+- A malformed EAPOL frame, an EAP packet too short for its own header, no longer crashes the relay. It's passed through like any other frame.
+- `--daemon` no longer creates a world-writable pidfile, and `eap_proxy.sh.example` only passes a plain PID to `kill`.
+- `--restart-dhcp` no longer leaks eap_proxy's packet sockets into dhclient on Python 2.
+
+The rest of this README is from upstream, starting with the original author's end-of-life notice.
+
 # End of Life
 
 I originally developed `eap_proxy` in 2017 for use on an EdgeRouter Lite running EdgeOS v1.9.1.1 where it worked well for me for many years. In 2024, I switched to a Dream Machine Pro using [wpasupplicant to bypass the AT&T router](https://old.reddit.com/r/Ubiquiti/comments/18rc0ag/att_modem_bypass_and_unifios_32x_guide/). 
