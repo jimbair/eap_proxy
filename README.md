@@ -7,7 +7,7 @@ This is my personal fork of [jaysoffian/eap_proxy](https://github.com/jaysoffian
 I only target Python 2.7 on EdgeOS v3.x. Known problems on Python 3, UniFi OS and generic Linux aren't fixed here.
 
 - `main`, the default branch, has the changes listed below.
-- `master` is left as upstream's final state. Its README also has notes for the USG, UniFi OS, generic Linux and 6rd.
+- `master` is left in the upstream's final state. Its [README](https://github.com/jimbair/eap_proxy/blob/master/README.md) has notes for the USG, UniFi OS, generic Linux and 6rd.
 
 ## Changes from upstream
 
