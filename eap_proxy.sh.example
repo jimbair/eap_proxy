@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/bin/bash
 # EdgeOS startup script for eap_proxy.py. See README.md.
 
 # Adjust IF_WAN and IF_ROUTER for your setup.
