@@ -39,7 +39,7 @@ wan_up() { ip addr add "$GATEWAY/32" dev isp; }  # the gateway answers pings
 wan_down() { ip addr del "$GATEWAY/32" dev isp; }
 cmdline_of() { tr '\0' ' ' <"/proc/$1/cmdline" | sed 's/ $//'; }
 gone() {  # gone PID: wait for PID to exit
-  for _ in $(seq 50); do
+  for _ in {1..50}; do
     kill -0 "$1" 2>/dev/null || return 0
     sleep 0.1
   done
@@ -47,7 +47,7 @@ gone() {  # gone PID: wait for PID to exit
 }
 settle() {  # if the relay restarted after an error, wait until it's back
   local starts restarts
-  for _ in $(seq 150); do
+  for _ in {1..150}; do
     starts=$(grep -c "eap_proxy\[$pid\]: starting proxy_loop" "$SYSLOG")
     restarts=$(grep -c "eap_proxy\[$pid\]: .*restarting in" "$SYSLOG" || true)
     [ "$starts" -gt "$restarts" ] && return 0
@@ -60,7 +60,7 @@ dhclient_ran_clean() {  # dhclient ran, and inherited no sockets
 }
 wait_for_proxy() {  # wait_for_proxy [OLD_PID]: print a new eap_proxy's PID
   local pid
-  for _ in $(seq 100); do
+  for _ in {1..100}; do
     pid=$(head -1 "$PIDFILE" 2>/dev/null || true)
     if [ -n "$pid" ] && [ "$pid" != "${1:-}" ] &&
       grep -q "eap_proxy\[$pid\]: starting proxy_loop" "$SYSLOG"; then
@@ -94,7 +94,7 @@ ip route add default via "$GATEWAY" dev eth0.0  # nothing answers: WAN down
 # --daemon logs to syslog
 : >"$SYSLOG"
 python "$HERE/syslogd.py" /dev/log "$SYSLOG" &
-for _ in $(seq 50); do
+for _ in {1..50}; do
   [ -S /dev/log ] && break
   sleep 0.1
 done
