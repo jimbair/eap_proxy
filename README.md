@@ -1,5 +1,7 @@
 # eap_proxy
 
+[![CI](https://github.com/jimbair/eap_proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/jimbair/eap_proxy/actions/workflows/ci.yml)
+
 eap_proxy lets an EdgeRouter bypass the AT&T router on AT&T Fiber. The AT&T router stays plugged into the EdgeRouter only to authenticate: eap_proxy relays its 802.1X (EAP) packets to and from the ONT.
 
 This is my personal fork of [jaysoffian/eap_proxy](https://github.com/jaysoffian/eap_proxy). Jay Soffian wrote eap_proxy in 2017 and has since archived it. I still run it on an EdgeRouter 4 with EdgeOS v3.0.1 (Python 2.7.13), so I keep this fork for small fixes and to document my setup.
