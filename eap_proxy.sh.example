@@ -5,7 +5,7 @@
 IF_WAN=eth0     # Interface connected to the AT&T ONT
 IF_ROUTER=eth2  # Interface connected to the AT&T Router Gateway (RG)
 
-# CONFIG_OPTIONS don't normally need to be adjusted. See README.MD.
+# CONFIG_OPTIONS don't normally need to be adjusted. See README.md.
 CONFIG_OPTIONS=(
   --restart-dhcp
   --ignore-when-wan-up
@@ -13,7 +13,7 @@ CONFIG_OPTIONS=(
   --ping-gateway
 )
 
-# DAEMON_OPTIONS don't normally need to be adjusted. See README.MD.
+# DAEMON_OPTIONS don't normally need to be adjusted. See README.md.
 DAEMON_OPTIONS=(
   --daemon
   --pidfile /var/run/eap_proxy.pid
@@ -23,7 +23,7 @@ DAEMON_OPTIONS=(
 # Stop the running eap_proxy, and wait for it to exit: a new one refuses to
 # start while the old PID is alive. Only hand kill a plain PID: never 0, 1,
 # a negative number or extra arguments.
-pid=$(head -1 /var/run/eap_proxy.pid 2>/dev/null)
+pid=$(head -n 1 /var/run/eap_proxy.pid 2>/dev/null)
 case "$pid" in
   ''|0*|1|*[!0-9]*) ;;
   *)
