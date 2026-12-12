@@ -17,6 +17,7 @@ I only target Python 2.7 on EdgeOS v3.x. Known problems on Python 3, UniFi OS an
 - `eap_proxy.sh.example` now waits for the running eap_proxy to exit before it starts a new one. Before, re-running it could leave no eap_proxy running: the new one found the old one still alive and quit.
 - `--restart-dhcp` no longer leaks eap_proxy's packet sockets into dhclient on Python 2.
 - The [sample configuration](#sample-configuration) includes native IPv6 (DHCPv6-PD), from my upstream [PR #36](https://github.com/jaysoffian/eap_proxy/pull/36), which was never merged. It's updated to the config that works today.
+- GitHub Actions runs an [end-to-end test](#testing) of eap_proxy on Python 2.7.13, plus ShellCheck, on every push to `main`.
 
 ## Setup
 
@@ -250,4 +251,19 @@ debugging:
   --debug               enable debug-level logging
   --debug-packets       print packets in hex format to assist with debugging;
                         implies --debug
+```
+
+## Testing
+
+GitHub Actions runs two checks on every push to `main` and on pull requests:
+
+- An end-to-end test, in `ci/e2e`, runs eap_proxy in a Debian 9 container, whose Python 2.7.13 matches EdgeOS v3.0.1's. The container has interfaces named like the router's, and `eap_proxy.sh.example` starts eap_proxy with its usual options. The test plays the ONT and the AT&T router. It checks relaying in both directions, the ignore options, the dhclient restart, the `eap_proxy.py` fixes listed above, and restarting through the startup script.
+- ShellCheck checks the shell scripts.
+
+To run the end-to-end test yourself, run these from the top of the repo, with Docker:
+
+```
+docker build -t eap-proxy-e2e ci/e2e
+docker run --rm --init --network none --cap-add NET_ADMIN \
+    -v "$PWD:/src:ro" eap-proxy-e2e bash /src/ci/e2e/run.sh
 ```

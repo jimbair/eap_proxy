@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: End-to-end (Python 2.7.13 on Debian 9)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      # Debian 9's glibc is too old for the Node.js that actions run on, so
+      # check out here and run the test in its own container.
+      - name: Build the Debian 9 image
+        run: docker build -t eap-proxy-e2e ci/e2e
+      - name: Run eap_proxy end to end
+        run: >-
+          docker run --rm --init --network none --cap-add NET_ADMIN
+          -v "$PWD:/src:ro" eap-proxy-e2e bash /src/ci/e2e/run.sh
+
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run ShellCheck
+        run: |
+          command -v shellcheck >/dev/null ||
+            { sudo apt-get update -q && sudo apt-get install -y -q shellcheck; }
+          shellcheck --version
+          git ls-files -z '*.sh' '*.sh.example' | xargs -0 shellcheck
