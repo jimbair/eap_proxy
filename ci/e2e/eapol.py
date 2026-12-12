@@ -29,7 +29,9 @@ FRAMES = {
 
 def build(name):
     ptype, body = FRAMES[name]
-    header = EAP_MULTICAST + SRC_MAC + struct.pack("!HBBH", ETH_P_PAE, 1, ptype, len(body))
+    header = EAP_MULTICAST + SRC_MAC + struct.pack(
+        "!HBBH", ETH_P_PAE, 1, ptype, len(body)
+    )
     return (header + body).ljust(60, "\0")  # padded like a real NIC would
 
 

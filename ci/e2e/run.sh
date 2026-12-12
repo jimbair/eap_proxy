@@ -15,7 +15,7 @@ SRC=${SRC:-/src}  # the repo checkout
 HERE=$(cd "$(dirname "$0")" && pwd)
 PIDFILE=/var/run/eap_proxy.pid
 SYSLOG=/tmp/syslog
-DHCLIENT_LOG=/tmp/dhclient.log
+export DHCLIENT_LOG=/tmp/dhclient.log  # the stand-in dhclient writes here
 GATEWAY=192.0.2.1
 # The command line the ER-4 runs eap_proxy with
 CMDLINE="/usr/bin/python /config/scripts/eap_proxy.py eth0 eth2 --restart-dhcp"
@@ -45,12 +45,12 @@ gone() {  # gone PID: wait for PID to exit
   done
   return 1
 }
-settle() {  # if the relay restarted after an error, wait until it's back
+settle() {  # settle PID: if PID restarted its relay, wait until it's back
   local starts restarts
   for _ in {1..150}; do
-    starts=$(grep -c "eap_proxy\[$pid\]: starting proxy_loop" "$SYSLOG")
-    restarts=$(grep -c "eap_proxy\[$pid\]: .*restarting in" "$SYSLOG" || true)
-    [ "$starts" -gt "$restarts" ] && return 0
+    starts=$(grep -c "eap_proxy\[$1\]: starting proxy_loop" "$SYSLOG")
+    restarts=$(grep -c "eap_proxy\[$1\]: .*restarting in" "$SYSLOG" || true)
+    ((starts > restarts)) && return 0
     sleep 0.1
   done
 }
@@ -61,8 +61,8 @@ dhclient_ran_clean() {  # dhclient ran, and inherited no sockets
 wait_for_proxy() {  # wait_for_proxy [OLD_PID]: print a new eap_proxy's PID
   local pid
   for _ in {1..100}; do
-    pid=$(head -1 "$PIDFILE" 2>/dev/null || true)
-    if [ -n "$pid" ] && [ "$pid" != "${1:-}" ] &&
+    pid=$(head -n 1 "$PIDFILE" 2>/dev/null || true)
+    if [[ -n "$pid" && "$pid" != "${1:-}" ]] &&
       grep -q "eap_proxy\[$pid\]: starting proxy_loop" "$SYSLOG"; then
       echo "$pid"
       return 0
@@ -80,7 +80,7 @@ dump() {
   ps -eo pid,ppid,args
 }
 
-echo "$(python --version 2>&1) on Debian $(cat /etc/debian_version)"
+echo "$(python --version 2>&1) on Debian $(</etc/debian_version)"
 
 # The router's interfaces. eth0.0 is a veth too, since a container can't
 # load the 8021q module; eap_proxy only reads its address and route.
@@ -95,7 +95,7 @@ ip route add default via "$GATEWAY" dev eth0.0  # nothing answers: WAN down
 : >"$SYSLOG"
 python "$HERE/syslogd.py" /dev/log "$SYSLOG" &
 for _ in {1..50}; do
-  [ -S /dev/log ] && break
+  [[ -S /dev/log ]] && break
   sleep 0.1
 done
 
@@ -106,7 +106,7 @@ cat >/sbin/dhclient <<'EOF'
 {
   echo "dhclient $*"
   for fd in /proc/$$/fd/*; do echo "  fd ${fd##*/} -> $(readlink "$fd")"; done
-} >>/tmp/dhclient.log
+} >>"$DHCLIENT_LOG"
 EOF
 chmod 755 /sbin/dhclient
 
@@ -156,7 +156,7 @@ wan_down
 # waits for it to come back
 check "a truncated EAP packet from the ONT is relayed" \
   eapol truncated ont att relayed
-settle
+settle "$pid"
 
 ip route add unreachable "$GATEWAY/32"
 check "router EAPOL-Start is relayed when the WAN ping gets 'no route'," \
@@ -164,7 +164,7 @@ check "router EAPOL-Start is relayed when the WAN ping gets 'no route'," \
 check "  and the ping error is logged" \
   grep -q "eap_proxy\[$pid\]: ping: .*No route to host" "$SYSLOG"
 ip route del unreachable "$GATEWAY/32"
-settle
+settle "$pid"
 
 check "the relay never restarted" not grep -q 'restarting in' "$SYSLOG"
 check "eap_proxy is still running" kill -0 "$pid"
@@ -180,7 +180,7 @@ else
   check "re-running the startup script starts a new eap_proxy" false
 fi
 
-if [ "$failures" -gt 0 ]; then
+if ((failures > 0)); then
   dump
   echo "$failures check(s) failed"
   exit 1

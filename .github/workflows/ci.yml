@@ -23,7 +23,7 @@ jobs:
       - name: Run eap_proxy end to end
         run: >-
           docker run --rm --init --network none --cap-add NET_ADMIN
-          -v "$PWD:/src:ro" eap-proxy-e2e bash /src/ci/e2e/run.sh
+          -v "$PWD:/src:ro" eap-proxy-e2e /src/ci/e2e/run.sh
 
   shellcheck:
     name: ShellCheck
