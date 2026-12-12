@@ -1,0 +1,24 @@
+name: ShellCheck
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Run ShellCheck
+        run: |
+          command -v shellcheck >/dev/null ||
+            { sudo apt-get update -q && sudo apt-get install -y -q shellcheck; }
+          shellcheck --version
+          git ls-files -z '*.sh' '*.sh.example' | xargs -0 shellcheck

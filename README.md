@@ -1,6 +1,6 @@
 # eap_proxy
 
-[![CI](https://github.com/jimbair/eap_proxy/actions/workflows/ci.yml/badge.svg)](https://github.com/jimbair/eap_proxy/actions/workflows/ci.yml)
+[![ShellCheck](https://github.com/jimbair/eap_proxy/actions/workflows/shellcheck.yml/badge.svg)](https://github.com/jimbair/eap_proxy/actions/workflows/shellcheck.yml) [![Tests](https://github.com/jimbair/eap_proxy/actions/workflows/tests.yml/badge.svg)](https://github.com/jimbair/eap_proxy/actions/workflows/tests.yml)
 
 eap_proxy lets an EdgeRouter bypass the AT&T router on AT&T Fiber. The AT&T router stays plugged into the EdgeRouter only to authenticate: eap_proxy relays its 802.1X (EAP) packets to and from the ONT.
 
