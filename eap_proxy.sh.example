@@ -20,12 +20,19 @@ DAEMON_OPTIONS=(
   --syslog
 )
 
-# Stop the running eap_proxy. Only hand kill a plain PID: never 0, 1,
+# Stop the running eap_proxy, and wait for it to exit: a new one refuses to
+# start while the old PID is alive. Only hand kill a plain PID: never 0, 1,
 # a negative number or extra arguments.
 pid=$(head -1 /var/run/eap_proxy.pid 2>/dev/null)
 case "$pid" in
   ''|0*|1|*[!0-9]*) ;;
-  *) kill "$pid" 2>/dev/null ;;
+  *)
+    kill "$pid" 2>/dev/null
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      kill -0 "$pid" 2>/dev/null || break
+      sleep 0.5
+    done
+    ;;
 esac
 
 /usr/bin/python /config/scripts/eap_proxy.py \

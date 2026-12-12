@@ -14,6 +14,7 @@ I only target Python 2.7 on EdgeOS v3.x. Known problems on Python 3, UniFi OS an
 - A WAN ping (`--ping-gateway` or `--ping-ip`) that fails with a socket error, such as no route, now counts as "WAN down" and is logged. Before, it dropped the EAP frame being handled and restarted the relay.
 - A malformed EAPOL frame, an EAP packet too short for its own header, no longer crashes the relay. It's passed through like any other frame.
 - `--daemon` no longer creates a world-writable pidfile, and `eap_proxy.sh.example` only passes a plain PID to `kill`.
+- `eap_proxy.sh.example` now waits for the running eap_proxy to exit before it starts a new one. Before, re-running it could leave no eap_proxy running: the new one found the old one still alive and quit.
 - `--restart-dhcp` no longer leaks eap_proxy's packet sockets into dhclient on Python 2.
 - The [sample configuration](#sample-configuration) includes native IPv6 (DHCPv6-PD), from my upstream [PR #36](https://github.com/jaysoffian/eap_proxy/pull/36), which was never merged. It's updated to the config that works today.
 
